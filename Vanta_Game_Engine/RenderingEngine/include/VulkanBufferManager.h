@@ -11,7 +11,7 @@ class VulkanPhysicalDeviceProvider;
 class VulkanLogicalDeviceProvider;
 class  VulkanBufferManager
 {
-
+public:
     VulkanBufferManager() = default;
     ~VulkanBufferManager();
 
