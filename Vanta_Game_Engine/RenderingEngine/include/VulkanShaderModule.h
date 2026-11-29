@@ -23,7 +23,7 @@ public:
 
 
 	VkShaderModule GetHandle()const { return m_shaderModule; }
-	bool isCreated()const;
+	bool isCreated()const { return m_Initialize; }
 
 private:
 	bool LoadFile(const std::string& filename, std::vector<uint32_t>& code);
@@ -31,7 +31,7 @@ private:
 private:
 	VkDevice m_device = VK_NULL_HANDLE;
 	VkShaderModule m_shaderModule = VK_NULL_HANDLE;
-	bool Initialize = false;
+	bool m_Initialize = false;
 
 
 
