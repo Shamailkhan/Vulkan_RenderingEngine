@@ -40,6 +40,7 @@
     <ClInclude Include="include\VulkanPipelineManager.h" />
     <ClInclude Include="include\VulkanRenderPass.h" />
     <ClInclude Include="include\VulkanResourceUploader.h" />
+    <ClInclude Include="include\VulkanShaderModule.h" />
     <ClInclude Include="include\VulkanSingleTimeCommand.h" />
     <ClInclude Include="include\VulkanSurfaceProvider.h" />
     <ClInclude Include="include\VulkanSwapchainProvider.h" />
@@ -67,6 +68,7 @@
     <ClCompile Include="src\VulkanPipelineManager.cpp" />
     <ClCompile Include="src\VulkanRenderPass.cpp" />
     <ClCompile Include="src\VulkanResourceUploader.cpp" />
+    <ClCompile Include="src\VulkanShaderModule.cpp" />
     <ClCompile Include="src\VulkanSingleTimeCommand.cpp" />
     <ClCompile Include="src\VulkanSurfaceProvider.cpp" />
     <ClCompile Include="src\VulkanSwapchainProvider.cpp" />
