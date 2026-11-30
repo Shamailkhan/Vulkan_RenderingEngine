@@ -37,8 +37,7 @@ private:
 	const VulkanLogicalDeviceProvider* m_logicalDevice = nullptr;
 	std::unordered_map<
 		std::string,
-		std::unique_ptr<VulkanShaderModule>
-	> m_shaderModules;
+		std::unique_ptr<VulkanShaderModule>> m_shaderModules;
 
 	bool m_initialized = false;
 
