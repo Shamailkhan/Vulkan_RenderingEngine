@@ -8,6 +8,7 @@ class VulkanLogicalDeviceProvider;
 
 class VulkanShaderManager
 {
+public:
 	VulkanShaderManager() = default;
 	~VulkanShaderManager();
 

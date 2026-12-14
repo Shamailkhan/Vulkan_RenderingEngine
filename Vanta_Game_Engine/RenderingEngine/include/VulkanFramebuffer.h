@@ -34,7 +34,7 @@ private:
     bool CreateFrameBuffer(const VulkanRenderPass& renderPass, const VulkanImageView& swapChainImage,
         const VulkanImageView& depthImageView);
 private:
-    VkDevice m_device;
+    VkDevice m_device = VK_NULL_HANDLE;;
     VkFramebuffer m_FrameBuffer = VK_NULL_HANDLE;
     VkExtent2D m_extent{};
     bool IsIntialize = false;

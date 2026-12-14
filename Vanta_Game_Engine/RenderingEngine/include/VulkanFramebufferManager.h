@@ -13,7 +13,7 @@
 
 class VulkanFramebufferManager
 {
-
+public:
 	VulkanFramebufferManager() = default;
 	~VulkanFramebufferManager();;
 
@@ -34,13 +34,13 @@ class VulkanFramebufferManager
     void Destroy();
 
     const VulkanFramebuffer& Get(uint32_t imageIndex)const;
-    size_t count() const { m_frameBuffers.size(); }
+    size_t count() const { return m_frameBuffers.size(); }
     VkExtent2D GetExtent()const { return m_extents; }
-    bool IsInitialized() { return m_Initialize; }
+    bool IsInitialized() const { return m_Initialize; }
 
 private:
     std::vector<VulkanFramebuffer> m_frameBuffers;
-    VkExtent2D m_extents;
+    VkExtent2D m_extents{};
     bool m_Initialize = false;
 };
 

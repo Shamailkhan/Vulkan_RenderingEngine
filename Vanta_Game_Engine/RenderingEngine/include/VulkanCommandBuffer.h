@@ -19,10 +19,10 @@ public:
 
 	VkCommandBuffer getHandle() const { return m_CommandBuffer; }
 
-	VkCommandBufferLevel getLevel()const { m_level; }
+	VkCommandBufferLevel getLevel()const {return  m_level; }
 
-	bool InAllocated() { return m_CommandBuffer != VK_NULL_HANDLE; }
-	bool isRecording() { return m_recording; }
+	bool InAllocated()const { return m_CommandBuffer != VK_NULL_HANDLE; }
+	bool isRecording() const{ return m_recording; }
 	void SetHandle(VkCommandBuffer commandBuffer,
 		VkCommandBufferLevel level);
 
