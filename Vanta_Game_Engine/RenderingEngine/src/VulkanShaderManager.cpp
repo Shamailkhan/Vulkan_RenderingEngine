@@ -58,7 +58,7 @@ VulkanShaderModule* VulkanShaderManager::Create(const std::string& name, const s
 	}
 
 	auto shader = std::make_unique<VulkanShaderModule>();
-	if (shader->Create(m_logicalDevice->GetDevice(), filename))
+	if (!shader->Create(m_logicalDevice->GetDevice(), filename))
 	{
 		std::cerr
 			<< "VulkanShaderManager: Failed to create shader: "

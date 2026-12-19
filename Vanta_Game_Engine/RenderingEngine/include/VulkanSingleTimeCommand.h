@@ -3,28 +3,47 @@
 #include "VulkanCommandBuffer.h"
 #include"vulkan/vulkan.h"
 
+enum class SingleTimeCommandState
+	{
+		Idle,
+			Recording,
+			Executable,
+			PendingCompletion,
+			Completed,
+			Failed
+	};
 
 class   VulkanSingleTimeCommand
 {
+	
+
 public:
 	VulkanSingleTimeCommand() = default;
-	~VulkanSingleTimeCommand() = default;
+	~VulkanSingleTimeCommand();
 
 	VulkanSingleTimeCommand(const VulkanSingleTimeCommand&) = delete;
 	VulkanSingleTimeCommand& operator=(const VulkanSingleTimeCommand&) = delete;
 
-	bool Begin(VkDevice device, VulkanCommandPool& commandPool);
+	bool Begin(VkDevice device, std::shared_ptr<VulkanCommandPool> commandPool);
 	bool EndAndSubmit(VkQueue queue);
+	// Retry completion wait after an earlier failure.
+	bool WaitForCompletion(VkQueue queue);
+
 	VulkanCommandBuffer& GetCommandBuffer();
 	const VulkanCommandBuffer& GetCommandBuffer()const;
-	bool Active()const { return isActive; }
-
+	bool Active()const { return m_state != SingleTimeCommandState::Idle; }
+	SingleTimeCommandState GetState() const
+	{
+		return m_state;
+	}
 private:
+	void CleanUp();
 	VkDevice m_device = VK_NULL_HANDLE;
-	VulkanCommandPool* m_commandPool = nullptr;
+	std::shared_ptr<VulkanCommandPool> m_commandPool;
 	VulkanCommandBuffer m_Commandbuffer;
 
-	bool isActive = false;
+	SingleTimeCommandState m_state =
+		SingleTimeCommandState::Idle;
 
 
 };

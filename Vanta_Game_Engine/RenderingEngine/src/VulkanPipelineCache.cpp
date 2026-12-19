@@ -92,7 +92,8 @@ bool VulkanPipelineCache::InitializeFromFile(VkDevice device, const std::string&
 	file.seekg(0, std::ios::beg);
 	std::vector<uint8_t> data(static_cast<size_t>(size));
 
-	if (file.read(reinterpret_cast<char*>(data.data()),
+	if (!file.read(
+		reinterpret_cast<char*>(data.data()),
 		size))
 	{
 		std::cout
@@ -187,7 +188,7 @@ bool VulkanPipelineCache::GetCacheData(std::vector<uint8_t>& data) const
 
 	size_t dataSize = 0;
 
-	VkResult result = vkGetPipelineCacheData(m_Device, m_pipelineCache, &dataSize, nullptr);
+	VkResult result = vkGetPipelineCacheData(m_Device, m_pipelineCache, &dataSize, data.data());
 
 	if (result != VK_SUCCESS)
 	{

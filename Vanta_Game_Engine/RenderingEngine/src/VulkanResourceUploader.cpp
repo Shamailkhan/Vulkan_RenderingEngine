@@ -50,7 +50,7 @@ VulkanBuffer* VulkanResourceUploader::CreateDeviceLocalBuffer(const std::string&
        * Upload CPU data into the destination buffer.
        */
 
-    if (m_uploadManager->UploadBuffer(data, size, *destinationBuffer))
+    if (!m_uploadManager->UploadBuffer(data, size, *destinationBuffer))
     {
         m_bufferManager->Remove(name);
 

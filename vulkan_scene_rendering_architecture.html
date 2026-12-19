@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vulkan Engine — Complete Scene Rendering Flow</title>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: true,
+    securityLevel: 'loose',
+    theme: 'base',
+    themeVariables: {
+      background: '#050b13', primaryColor: '#07345a', primaryTextColor: '#d7eaff',
+      primaryBorderColor: '#2b6b9d', lineColor: '#9ab4c9', secondaryColor: '#10283c',
+      tertiaryColor: '#101c2b', clusterBkg: '#081522', clusterBorder: '#23445e',
+      edgeLabelBackground: '#0b1724', fontFamily: 'Inter, Segoe UI, Arial', fontSize: '12px'
+    },
+    flowchart: { htmlLabels: true, curve: 'basis', nodeSpacing: 24, rankSpacing: 30 }
+  });
+</script>
+<style>
+:root{color-scheme:dark;--bg:#050b13;--panel:#0a1725;--panel2:#0d2031;--line:#24445e;--text:#dcecff;--muted:#9ab1c5;--blue:#0b3a63;--cyan:#69b9ed;--green:#164b43;--amber:#59421b;--red:#54272b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#10253a 0%,var(--bg) 48%);color:var(--text);font:15px/1.55 Inter,"Segoe UI",Arial,sans-serif}
+header{padding:34px clamp(18px,4vw,60px) 24px;border-bottom:1px solid var(--line);background:#071321d9}
+.eyebrow{color:#79c7f7;text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:700}h1{font-size:clamp(26px,4vw,42px);line-height:1.12;margin:8px 0 12px}header p{max-width:920px;color:var(--muted);margin:0}
+main{max-width:1500px;margin:auto;padding:24px clamp(12px,3vw,40px) 56px}.legend{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 22px}.tag{border:1px solid var(--line);background:#0b1c2c;padding:5px 10px;border-radius:999px;color:#bcd2e4;font-size:12px}.tag b{color:#fff}
+section{margin:22px 0 30px;background:linear-gradient(145deg,#0a1725,#07111c);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 14px 40px #0005}
+.section-head{padding:17px 20px;border-bottom:1px solid #1c354b;display:flex;align-items:center;gap:12px}.num{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#0d3b60;color:#a9dcff;font-weight:800}.section-head h2{font-size:18px;margin:0}.section-head p{margin:2px 0 0;color:var(--muted);font-size:12px}.diagram{padding:16px 10px;overflow-x:auto}.mermaid{min-width:640px;text-align:center;font-size:12px}.mermaid svg{max-width:92%!important;height:auto!important}.note{margin:0 20px 18px;padding:12px 14px;background:#0b1d2c;border:1px solid #24445e;border-left:3px solid #4ca9e4;border-radius:9px;color:#b9cddd;font-size:13px}.note strong{color:#e6f5ff}.two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.mini{padding:18px 20px}.mini h3{margin:0 0 8px;font-size:15px}.mini p,.mini li{color:var(--muted);font-size:13px}.mini ul{padding-left:19px;margin:8px 0 0}.class{color:#a9dcff;font-family:ui-monospace,Consolas,monospace}.foot{color:#8299ad;text-align:center;font-size:12px;margin-top:28px}
+@media(max-width:760px){.two-col{grid-template-columns:1fr}.diagram{padding:10px 4px}.mermaid{min-width:620px}.mermaid svg{max-width:100%!important}}
+@media print{body{background:#fff;color:#111}.section,.note{break-inside:avoid}header{background:#fff;color:#111}.diagram{overflow:visible}.mermaid{min-width:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Vanta / Vulkan rendering engine</div>
+  <h1>Complete Scene Rendering Flow</h1>
+  <p>A class-oriented execution map from application startup to a presented frame. The diagram separates one-time setup, GPU resource upload, the repeating frame loop, resize handling, and shutdown.</p>
+</header>
+<main>
+  <div class="legend">
+    <span class="tag"><b>Blue</b> · creation / execution</span><span class="tag"><b>Green</b> · success / ready</span><span class="tag"><b>Amber</b> · decision / wait</span><span class="tag"><b>Red</b> · failure / exit</span><span class="tag">Solid arrows · execution order</span>
+  </div>
+
+  <section>
+    <div class="section-head"><span class="num">01</span><div><h2>Application and Vulkan initialization</h2><p>Build the window, instance, surface, selected device, logical device, and swapchain.</p></div></div>
+    <div class="diagram"><pre class="mermaid">
+flowchart TD
+ A([Application starts]) --> W[GLFWWindow<br/>Initialization]
+ W --> W1[InitializeGLFW<br/>CreateWindow<br/>RegisterCallbacks]
+ W1 --> I[VulkanInstanceProvider<br/>Initialize]
+ I --> S[VulkanSurfaceProvider<br/>CreateSurface]
+ S --> P[VulkanPhysicalDeviceProvider<br/>SelectPhysicalDevice]
+ P --> Q[Find queue families<br/>and swapchain support]
+ Q --> D{Suitable device<br/>and graphics + present queues?}
+ D -- No --> ERR([Initialization failure])
+ D -- Yes --> L[VulkanLogicalDeviceProvider<br/>Initialize]
+ L --> L1[Create unique queue-family<br/>device create infos]
+ L1 --> L2[Create VkDevice<br/>Get graphics / present queues]
+ L2 --> SW[VulkanSwapchainProvider<br/>Initialize]
+ SW --> SW1[Query capabilities,<br/>formats and present modes]
+ SW1 --> SW2[Choose format, present mode,<br/>extent and image count]
+ SW2 --> SW3[Create VkSwapchainKHR<br/>Get swapchain images]
+ SW3 --> SW4[Create VulkanImageView<br/>for each swapchain image]
+ SW4 --> READY([Core Vulkan system ready])
+ classDef action fill:#07345a,stroke:#2b6b9d,color:#d7eaff,stroke-width:1.4px;
+ classDef decision fill:#382b12,stroke:#9a7936,color:#ffdfa0,stroke-width:1.5px;
+ classDef success fill:#123c35,stroke:#3a9a80,color:#d4fff1,stroke-width:1.5px;
+ classDef error fill:#482328,stroke:#a94d59,color:#ffe0e3,stroke-width:1.5px;
+ class A,W,W1,I,S,P,Q,L,L1,L2,SW,SW1,SW2,SW3,SW4 action;
+ class D decision; class READY success; class ERR error;
+    </pre></div>
+    <div class="note"><strong>Dependency rule:</strong> the surface needs the instance and GLFW window; physical-device selection needs the surface; the logical device needs the selected physical device and queue-family indices; the swapchain needs the logical device, surface, and window extent.</div>
+  </section>
+
+  <section>
+    <div class="section-head"><span class="num">02</span><div><h2>Render targets and render pass</h2><p>Prepare the attachments that each framebuffer will use.</p></div></div>
+    <div class="diagram"><pre class="mermaid">
+flowchart TD
+ A[Swapchain image views] --> R[VulkanRenderPass<br/>Initialize]
+ B[Swapchain extent] --> DEP[VulkanDepthImage<br/>Create depth VulkanImage]
+ C[Physical-device format support] --> DEP
+ DEP --> DV[Create depth VulkanImageView]
+ R --> RP[Color attachment:<br/>presentable swapchain image]
+ R --> DP[Depth attachment:<br/>depth-stencil optimal layout]
+ RP --> FB[VulkanFramebufferManager<br/>Create]
+ DP --> FB
+ A --> FB
+ FB --> F1[Create one framebuffer<br/>per swapchain image view]
+ F1 --> OUT([Render targets ready])
+ classDef action fill:#07345a,stroke:#2b6b9d,color:#d7eaff;
+ classDef success fill:#123c35,stroke:#3a9a80,color:#d4fff1;
+ class A,B,C,R,DEP,DV,RP,DP,FB,F1 action; class OUT success;
+    </pre></div>
+    <div class="note"><strong>Attachment order must match:</strong> the render-pass attachment descriptions and framebuffer attachment array must agree (typically color at index 0 and depth at index 1). The depth image/view must remain alive while framebuffers use it.</div>
+  </section>
+
+  <section>
+    <div class="section-head"><span class="num">03</span><div><h2>Shader and graphics-pipeline construction</h2><p>Create the GPU program and fixed-function state used to draw the scene.</p></div></div>
+    <div class="diagram"><pre class="mermaid">
+flowchart TD
+ A[Compiled SPIR-V files] --> SM[VulkanShaderManager]
+ SM --> VS[VulkanShaderModule<br/>Create vertex module]
+ SM --> FS[VulkanShaderModule<br/>Create fragment module]
+ VS --> ST[Build shader-stage descriptions]
+ FS --> ST
+ ST --> VI[VulkanPipelineVertexInput<br/>binding + attribute descriptions]
+ VI --> CFG[VulkanGraphicPipelineCreateInfo]
+ CFG --> RAS[Input assembly / rasterization<br/>multisampling / depth-stencil]
+ RAS --> BL[Color blend state<br/>dynamic viewport + scissor]
+ BL --> LAY[VulkanPipelineLayoutManager<br/>Create pipeline layout]
+ LAY --> CACHE[VulkanPipelineCache<br/>Initialize or load cache]
+ CACHE --> PM[VulkanPipelineManager<br/>Create graphics pipeline]
+ CFG --> PM
+ LAY --> PM
+ VS --> PM
+ FS --> PM
+ RP[VulkanRenderPass] --> PM
+ PM --> GP[VulkanPipeline<br/>vkCreateGraphicsPipelines]
+ GP --> READY([Graphics pipeline ready])
+ classDef action fill:#07345a,stroke:#2b6b9d,color:#d7eaff;
+ classDef success fill:#123c35,stroke:#3a9a80,color:#d4fff1;
+ class A,SM,VS,FS,ST,VI,CFG,RAS,BL,LAY,CACHE,PM,RP,GP action; class READY success;
+    </pre></div>
+    <div class="note"><strong>Important:</strong> the pipeline must be created against a compatible render pass and subpass. If viewport and scissor are declared dynamic, the command buffer must set both before drawing. Vertex attribute formats and shader input locations must match.</div>
+  </section>
+
+  <section>
+    <div class="section-head"><span class="num">04</span><div><h2>Scene geometry upload — CPU to device-local GPU memory</h2><p>The detailed staging-buffer path, following your UploadBuffer / ValidateUpload design.</p></div></div>
+    <div class="diagram"><pre class="mermaid">
+flowchart TD
+ A[Scene vertex / index data<br/>in CPU memory] --> U[VulkanResourceUploader<br/>CreateDeviceLocalBuffer]
+ U --> BM[VulkanBufferManager<br/>Create destination buffer]
+ BM --> DST[Device-local destination<br/>TRANSFER_DST + VERTEX / INDEX usage]
+ U --> UP[VulkanUploadManager<br/>UploadBuffer]
+ UP --> V[VulkanUploadManager<br/>ValidateUpload]
+ V --> Q{Valid request?}
+ Q -- No --> FAIL[Return false<br/>ResourceUploader removes failed buffer]
+ Q -- Yes --> ST[VulkanBufferManager<br/>Create staging buffer]
+ ST --> HOST[Host-visible staging allocation<br/>HOST_VISIBLE + HOST_COHERENT]
+ HOST --> MAP[VulkanBuffer::Write<br/>copy CPU bytes into staging memory]
+ MAP --> ONE[VulkanSingleTimeCommand<br/>Begin]
+ ONE --> CMD[Record vkCmdCopyBuffer<br/>staging → destination]
+ CMD --> END[VulkanSingleTimeCommand<br/>EndAndSubmit]
+ END --> WAIT[Wait for graphics / transfer queue completion]
+ WAIT --> FREE[Destroy staging buffer]
+ FREE --> OK[Return true]
+ OK --> USE[Keep device-local buffer<br/>for later rendering]
+ classDef action fill:#07345a,stroke:#2b6b9d,color:#d7eaff;
+ classDef decision fill:#382b12,stroke:#9a7936,color:#ffdfa0;
+ classDef success fill:#123c35,stroke:#3a9a80,color:#d4fff1;
+ classDef error fill:#482328,stroke:#a94d59,color:#ffe0e3;
+ class A,U,BM,DST,UP,V,ST,HOST,MAP,ONE,CMD,END,WAIT,FREE action; class Q decision; class FAIL error; class OK,USE success;
+    </pre></div>
+    <div class="note"><strong>Upload correctness:</strong> <span class="class">ValidateUpload()</span> should only validate; it must not call itself recursively. The copy and submission belong in <span class="class">UploadBuffer()</span>. The staging buffer must not be destroyed until the submitted copy has completed. The destination buffer needs transfer-destination usage plus the final usage (for example, vertex-buffer usage).</div>
+  </section>
+
+  <section>
+    <div class="section-head"><span class="num">05</span><div><h2>Per-frame rendering loop</h2><p>Acquire an image, record commands for its framebuffer, submit, and present.</p></div></div>
+    <div class="diagram"><pre class="mermaid">
+flowchart TD
+ A([Enter main loop]) --> P[GLFWWindow<br/>PollEvents]
+ P --> C{Window close<br/>requested?}
+ C -- Yes --> SH[Wait for device idle<br/>and begin shutdown]
+ C -- No --> MIN{Framebuffer width<br/>or height is zero?}
+ MIN -- Yes --> P
+ MIN -- No --> ACQ[Wait for current frame fence]
+ ACQ --> IMG[Acquire next swapchain image<br/>vkAcquireNextImageKHR]
+ IMG --> RESULT{Acquire result}
+ RESULT -- OUT_OF_DATE --> RE[Recreate swapchain resources]
+ RESULT -- SUCCESS / SUBOPTIMAL --> RESET[Reset current frame fence<br/>and command buffer]
+ RESET --> CB[VulkanCommandBufferManager<br/>Get command buffer for frame/image]
+ CB --> BEG[Begin command buffer]
+ BEG --> RP[Begin render pass<br/>select framebuffer for image index]
+ RP --> CLEAR[Set clear values<br/>color + depth]
+ CLEAR --> PIPE[Bind VulkanPipeline]
+ PIPE --> DYN[Set dynamic viewport and scissor]
+ DYN --> VB[Bind scene vertex buffer<br/>and index buffer if used]
+ VB --> DRAW[Issue draw calls<br/>vkCmdDraw / vkCmdDrawIndexed]
+ DRAW --> END[End render pass<br/>End command buffer]
+ END --> SUB[Submit to graphics queue<br/>wait image-available semaphore]
+ SUB --> SIG[Signal render-finished semaphore<br/>and frame fence]
+ SIG --> PRESENT[Present swapchain image<br/>wait render-finished semaphore]
+ PRESENT --> PR{Present result}
+ PR -- OUT_OF_DATE / SUBOPTIMAL --> RE
+ PR -- SUCCESS --> NEXT[Advance frame-in-flight index]
+ NEXT --> P
+ RE --> P
+ classDef action fill:#07345a,stroke:#2b6b9d,color:#d7eaff;
+ classDef decision fill:#382b12,stroke:#9a7936,color:#ffdfa0;
+ classDef success fill:#123c35,stroke:#3a9a80,color:#d4fff1;
+ class A,P,ACQ,IMG,RESET,CB,BEG,RP,CLEAR,PIPE,DYN,VB,DRAW,END,SUB,SIG,PRESENT,NEXT,RE,SH action; class C,MIN,RESULT,PR decision;
+    </pre></div>
+    <div class="note"><strong>Per-frame synchronization:</strong> wait for the frame fence before reusing that frame's command buffer or synchronization objects. Do not reset the fence until you are ready to submit work that will signal it. The acquired image index selects the matching swapchain framebuffer; the frame-in-flight index selects the frame's synchronization objects.</div>
+  </section>
+
+  <section>
+    <div class="section-head"><span class="num">06</span><div><h2>Swapchain recreation after resize</h2><p>Rebuild every resource whose dimensions or swapchain image identity changed.</p></div></div>
+    <div class="diagram"><pre class="mermaid">
+flowchart TD
+ A[Resize callback / acquire or present<br/>returns OUT_OF_DATE or SUBOPTIMAL] --> W[Wait until framebuffer size<br/>is non-zero]
+ W --> IDLE[Wait for device idle]
+ IDLE --> SW[VulkanSwapchainProvider<br/>Recreate]
+ SW --> V[Re-query support and recreate<br/>swapchain + image views]
+ V --> DEP[Recreate depth image<br/>and depth image view]
+ DEP --> FB[Recreate framebuffers<br/>for new swapchain views]
+ FB --> CB[Reset / reallocate command buffers<br/>if they reference old framebuffers]
+ CB --> READY([Resume rendering])
+ classDef action fill:#07345a,stroke:#2b6b9d,color:#d7eaff;
+ classDef success fill:#123c35,stroke:#3a9a80,color:#d4fff1;
+ class A,W,IDLE,SW,V,DEP,FB,CB action; class READY success;
+    </pre></div>
+    <div class="note"><strong>Recreation dependency:</strong> command buffers that recorded old framebuffer handles must be reset or re-recorded. Framebuffers must be destroyed before the image views they reference. Depth resources must match the new extent. Recreate any other extent-dependent resources as well.</div>
+  </section>
+
+  <section>
+    <div class="section-head"><span class="num">07</span><div><h2>Shutdown and destruction order</h2><p>Destroy dependents before the Vulkan objects they reference.</p></div></div>
+    <div class="diagram"><pre class="mermaid">
+flowchart TD
+ A([Exit render loop]) --> IDLE[ vkDeviceWaitIdle ]
+ IDLE --> P[Destroy VulkanPipelineManager<br/>pipelines]
+ P --> PL[Destroy VulkanPipelineLayoutManager<br/>pipeline layouts]
+ PL --> SH[Destroy VulkanShaderManager<br/>shader modules]
+ SH --> FB[Destroy VulkanFramebufferManager<br/>framebuffers]
+ FB --> DEP[Destroy VulkanDepthImage<br/>depth view + image + memory]
+ DEP --> RP[Destroy VulkanRenderPass]
+ RP --> CM[Destroy VulkanCommandBufferManager<br/>free command buffers]
+ CM --> CP[Destroy VulkanCommandPool]
+ CP --> BU[Destroy VulkanBufferManager<br/>scene and staging buffers]
+ BU --> CA[Save / destroy VulkanPipelineCache]
+ CA --> SW[Destroy VulkanSwapchainProvider<br/>swapchain image views + swapchain]
+ SW --> LD[Destroy VulkanLogicalDeviceProvider<br/>VkDevice]
+ LD --> SF[Destroy VulkanSurfaceProvider<br/>VkSurfaceKHR]
+ SF --> IN[Destroy VulkanInstanceProvider<br/>VkInstance]
+ IN --> WIN[GLFWWindow Shutdown]
+ WIN --> DONE([Application terminated])
+ classDef action fill:#07345a,stroke:#2b6b9d,color:#d7eaff;
+ classDef success fill:#123c35,stroke:#3a9a80,color:#d4fff1;
+ class A,IDLE,P,PL,SH,FB,DEP,RP,CM,CP,BU,CA,SW,LD,SF,IN,WIN action; class DONE success;
+    </pre></div>
+    <div class="note"><strong>Lifetime notes:</strong> this is a dependency-oriented order, not a claim about a single owning class. If your command-buffer manager owns command buffers allocated from the command pool, free those buffers before destroying the pool. Keep the pipeline cache alive until pipeline creation is finished; it can be saved before destruction. Ensure all GPU work has completed before releasing resources.</div>
+  </section>
+
+  <div class="two-col">
+    <section class="mini"><h3>Classes directly involved in drawing a scene</h3><ul>
+      <li><span class="class">VulkanPipelineManager</span> / <span class="class">VulkanPipeline</span></li>
+      <li><span class="class">VulkanPipelineLayoutManager</span> / <span class="class">VulkanPipelineLayout</span></li>
+      <li><span class="class">VulkanShaderManager</span> / <span class="class">VulkanShaderModule</span></li>
+      <li><span class="class">VulkanFramebufferManager</span> / <span class="class">VulkanRenderPass</span></li>
+      <li><span class="class">VulkanCommandBufferManager</span> / <span class="class">VulkanCommandBuffer</span></li>
+      <li><span class="class">VulkanBufferManager</span> / <span class="class">VulkanBuffer</span></li>
+    </ul></section>
+    <section class="mini"><h3>Supporting classes and providers</h3><ul>
+      <li><span class="class">GLFWWindow</span>, instance, surface, physical-device and logical-device providers</li>
+      <li><span class="class">VulkanSwapchainProvider</span>, <span class="class">VulkanImage</span>, <span class="class">VulkanImageView</span>, <span class="class">VulkanDepthImage</span></li>
+      <li><span class="class">VulkanPipelineCache</span></li>
+      <li><span class="class">VulkanUploadManager</span>, <span class="class">VulkanResourceUploader</span>, <span class="class">VulkanSingleTimeCommand</span></li>
+      <li><span class="class">VulkanBufferDescription</span> and <span class="class">QueueFamilyIndices</span></li>
+    </ul></section>
+  </div>
+  <p class="foot">Architecture map based on the Vulkan classes and responsibilities shared in this conversation. Names such as frame fences, semaphores, acquire, submit, and present describe the required frame-loop responsibilities; adapt those calls to the synchronization classes and exact method signatures in your project.</p>
+</main>
+</body>
+</html>
