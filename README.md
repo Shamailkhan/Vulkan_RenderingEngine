@@ -27,7 +27,7 @@
 - [First Scene: The Triangle](#-first-scene-the-triangle)
 - [Vulkan Correctness Checklist](#-vulkan-correctness-checklist)
 - [Build and Dependencies](#-build-and-dependencies)
-- [Further Documentation](#-further-documentation)
+
 
 ---
 
