@@ -27,7 +27,7 @@ public:
 
     VulkanBuffer* get(const std::string& name);
 
-    const VulkanBuffer* get(const std::string& name)const;
+   // const VulkanBuffer* get(const std::string& name)const;
 
     bool Remove(const std::string& name);
 

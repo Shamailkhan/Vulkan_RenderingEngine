@@ -2,7 +2,7 @@
 #include "VulkanCommandPool.h"
 #include "VulkanCommandBuffer.h"
 #include"vulkan/vulkan.h"
-
+#include <memory>
 enum class SingleTimeCommandState
 	{
 		Idle,

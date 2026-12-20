@@ -100,7 +100,11 @@ bool VulkanImage::Create(VkDevice device, VkPhysicalDevice physical, uint32_t wi
 
 		return false;
 	}
-
+	if (format == VK_FORMAT_UNDEFINED || usage == 0)
+	{
+		std::cout << "Invalid image format or usage flags.\n";
+		return false;
+	}
 	if (width == 0 || height == 0)
 	{
 
@@ -156,16 +160,7 @@ bool VulkanImage::Create(VkDevice device, VkPhysicalDevice physical, uint32_t wi
 			<< result
 			<< std::endl;
 
-		m_image = VK_NULL_HANDLE;
-
-		m_device = VK_NULL_HANDLE;
-
-		m_format = VK_FORMAT_UNDEFINED;
-
-		m_width = 0;
-
-		m_height = 0;
-
+		Destroy();
 		return false;
 	}
 	VkMemoryRequirements memoryRequirments{};

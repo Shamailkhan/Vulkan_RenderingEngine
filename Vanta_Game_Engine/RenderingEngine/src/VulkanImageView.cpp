@@ -63,7 +63,22 @@ bool VulkanImageView::Create(VkDevice device, VkImage image, VkFormat format,
 		return false;
 	}
 	//destory any already existing image view 
+	if (format == VK_FORMAT_UNDEFINED)
+	{
+		std::cout
+			<< "VulkanImageView::Create failed: "
+			<< "invalid VkFormat.\n";
 
+		return false;
+	}
+	if (flags == 0)
+	{
+		std::cout
+			<< "VulkanImageView::Create failed: "
+			<< "invalid image aspect flags.\n";
+
+		return false;
+	}
 	Destroy();
 
 	m_device = device;

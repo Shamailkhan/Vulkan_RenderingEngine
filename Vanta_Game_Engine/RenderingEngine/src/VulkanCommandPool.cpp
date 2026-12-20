@@ -43,7 +43,10 @@ VulkanCommandPool& VulkanCommandPool::operator=( VulkanCommandPool&& other) noex
 bool VulkanCommandPool::Initialize(VkDevice device, uint32_t queueFamilyIndex, VkCommandPoolCreateFlags flags)
 {
     if (m_Initialize)
-        return true;
+    {
+        return m_device == device &&
+            m_queueFamilyIndex == queueFamilyIndex;
+    }
 
     if (device == VK_NULL_HANDLE)
     {
@@ -81,7 +84,7 @@ bool VulkanCommandPool::Destroy()
         return false;
     }
 
-    if (m_device != VK_NULL_HANDLE ||
+    if (m_device != VK_NULL_HANDLE &&
         m_CommandPool != VK_NULL_HANDLE)
     {
         vkDestroyCommandPool(

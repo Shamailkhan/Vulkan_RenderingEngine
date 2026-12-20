@@ -287,27 +287,24 @@ bool VulkanCommandBufferManager::AllocateCommandBuffer(VulkanCommandPool& pool, 
 
 }
 
-void VulkanCommandBufferManager::FreeCommandBuffer(VulkanCommandPool& pool, std::vector<VulkanCommandBuffer>& buffers)
+void VulkanCommandBufferManager::FreeCommandBuffer(
+	VulkanCommandPool& pool,
+	std::vector<VulkanCommandBuffer>& buffers)
 {
-
 	if (buffers.empty())
-	{
 		return;
-	}
-	if (pool.GetHandle() == VK_NULL_HANDLE || m_Device == VK_NULL_HANDLE)
+
+	if (pool.GetHandle() == VK_NULL_HANDLE ||
+		m_Device == VK_NULL_HANDLE)
 	{
-		/*
-         * This should normally never happen because
-         * the pool must outlive its command buffers.
-         */
 		buffers.clear();
 		return;
 	}
 
 	std::vector<VkCommandBuffer> handles;
 
+	handles.reserve(buffers.size());
 
-	handles.resize(buffers.size());
 	for (const VulkanCommandBuffer& buffer : buffers)
 	{
 		if (buffer.getHandle() != VK_NULL_HANDLE)
@@ -318,15 +315,20 @@ void VulkanCommandBufferManager::FreeCommandBuffer(VulkanCommandPool& pool, std:
 
 	if (!handles.empty())
 	{
-		vkFreeCommandBuffers(m_Device, pool.GetHandle(), static_cast<uint32_t>(handles.size()), handles.data());
-
+		vkFreeCommandBuffers(
+			m_Device,
+			pool.GetHandle(),
+			static_cast<uint32_t>(handles.size()),
+			handles.data()
+		);
 	}
+
 	for (VulkanCommandBuffer& buffer : buffers)
 	{
 		buffer.Clear();
 	}
+
 	buffers.clear();
 }
-
 
 

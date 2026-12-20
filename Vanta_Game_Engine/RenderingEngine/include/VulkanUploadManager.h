@@ -4,7 +4,7 @@
 
 #include "VulkanPhysicalDeviceProvider.h"
 #include "VulkanLogicalDeviceProvider.h"
-
+#include <memory>
 
 
 class  VulkanUploadManager
@@ -16,9 +16,11 @@ public:
 	VulkanUploadManager(const VulkanUploadManager&) = delete;
 	VulkanUploadManager& operator=(const VulkanUploadManager&) = delete;
 
-	bool Initialize(const VulkanLogicalDeviceProvider& logicalDevice, const VulkanPhysicalDeviceProvider& physicalDevice,
-		VulkanCommandPool& commandPool);
-
+	bool Initialize(
+		const VulkanLogicalDeviceProvider& logicalDevice,
+		const VulkanPhysicalDeviceProvider& physicalDevice,
+		std::shared_ptr<VulkanCommandPool> commandPool
+	);
 	bool UploadBuffer(const void* sourceData, VkDeviceSize size, VulkanBuffer& destinationBuffer,
 		VkDeviceSize destinationOffset = 0);
 
@@ -33,7 +35,7 @@ private:
 
 	const VulkanPhysicalDeviceProvider* m_physicalDevice = nullptr;
 
-	VulkanCommandPool* m_commandPool = nullptr;
+	std::shared_ptr<VulkanCommandPool> m_commandPool = nullptr;
 	bool isInitialize = false;
 
 };

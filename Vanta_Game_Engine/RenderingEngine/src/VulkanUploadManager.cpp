@@ -4,40 +4,39 @@
 #include <iostream>
 
 
-bool VulkanUploadManager::Initialize(const VulkanLogicalDeviceProvider& logicalDevice, const VulkanPhysicalDeviceProvider& physicalDevice,
-	VulkanCommandPool& commandPool)
+bool VulkanUploadManager::Initialize(
+    const VulkanLogicalDeviceProvider& logicalDevice,
+    const VulkanPhysicalDeviceProvider& physicalDevice,
+    std::shared_ptr<VulkanCommandPool> commandPool)
 {
-	if (logicalDevice.GetDevice() == VK_NULL_HANDLE || physicalDevice.getPhysicalDevice() ==VK_NULL_HANDLE
-		|| logicalDevice.GetGraphicQueue() == VK_NULL_HANDLE)
-	{
-		std::cerr << "VulkanUploadManager: Invalid providers.\n";
-		return false;
-	}
-	
-	if (!commandPool.InInitialized())
-	{
-		std::cerr << "VulkanUploadManager: Command pool not initialized.\n";
-		return false;
+    if (logicalDevice.GetDevice() == VK_NULL_HANDLE ||
+        physicalDevice.getPhysicalDevice() == VK_NULL_HANDLE ||
+        logicalDevice.GetGraphicQueue() == VK_NULL_HANDLE ||
+        !commandPool)
+    {
+        std::cerr << "VulkanUploadManager: Invalid providers.\n";
+        return false;
+    }
 
-	}
+    if (!commandPool->InInitialized())
+    {
+        std::cerr << "VulkanUploadManager: Command pool not initialized.\n";
+        return false;
+    }
 
+    if (commandPool->getDevice() != logicalDevice.GetDevice())
+    {
+        std::cerr << "VulkanUploadManager: Command pool belongs to a different logical device.\n";
+        return false;
+    }
 
-	if (commandPool.getDevice() != logicalDevice.GetDevice())
-	{
-		std::cerr << "VulkanUploadManager: Command pool belongs to "
-			"a different logical device.\n";
-		return false;
-	}
+    m_logicalDevice = &logicalDevice;
+    m_physicalDevice = &physicalDevice;
+    m_commandPool = std::move(commandPool);
 
-	m_logicalDevice = &logicalDevice;
-	m_physicalDevice = &physicalDevice;
-	m_commandPool = &commandPool;
-	isInitialize = true;
-
-	return true;
-
+    isInitialize = true;
+    return true;
 }
-
 bool VulkanUploadManager::UploadBuffer(
     const void* sourceData,
     VkDeviceSize size,
@@ -86,7 +85,7 @@ bool VulkanUploadManager::UploadBuffer(
 
     if (!singleTimeCommand.Begin(
         m_logicalDevice->GetDevice(),
-        *m_commandPool))
+        m_commandPool))
     {
         return false;
     }

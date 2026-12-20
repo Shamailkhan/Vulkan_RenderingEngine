@@ -13,7 +13,7 @@ bool VulkanBufferManager::Initialize(const VulkanLogicalDeviceProvider& logicalD
 	if (m_initialized)
 		Destroy();
 
-	if (logicalDevice.GetDevice() == VK_NULL_HANDLE || physicalDevice.getPhysicalDevice() == nullptr)
+	if (logicalDevice.GetDevice() == VK_NULL_HANDLE || physicalDevice.getPhysicalDevice() == VK_NULL_HANDLE)
 	{
 		std::cerr << "VulkanBufferManager: Invalid providers.\n";
 		return false;
@@ -39,7 +39,6 @@ VulkanBuffer* VulkanBufferManager::Create(const std::string& name, const VulkanB
 		return nullptr;
 	}
 
-	auto buffer = std::make_unique<VulkanBuffer>(&m_logicalDevice, *m_physicalDevice, description);
 	auto buffer = std::make_unique<VulkanBuffer>();
 
 	if (!buffer->Create(

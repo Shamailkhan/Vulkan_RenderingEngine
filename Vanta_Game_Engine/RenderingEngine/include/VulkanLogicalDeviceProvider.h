@@ -1,3 +1,4 @@
+#pragma once
 #include "VulkanPhysicalDeviceProvider.h"
 #include <vulkan/vulkan.hpp>
 #include <vector>

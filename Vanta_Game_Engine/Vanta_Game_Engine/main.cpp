@@ -3,6 +3,7 @@
 #include "VulkanInstanceProvider.h"
 #include "VulkanSurfaceProvider.h"
 #include "VulkanPhysicalDeviceProvider.h"
+#include <VulkanLogicalDeviceProvider.h>
 #include <iostream>
 
 
@@ -145,6 +146,13 @@ int main()
             << queueFamilies.transferFamily.value()
             << '\n';
     }
+    VulkanLogicalDeviceProvider logicalDevice(physicalDeviceProvider.getPhysicalDevice(), queueFamilies);
+
+    if (!logicalDevice.Initiialize())
+    {
+        return -1;
+    }
+
     // ============================================================
     // 6. Main Loop
     // ============================================================

@@ -164,7 +164,7 @@ void VulkanBuffer::Destroy()
 
 bool VulkanBuffer::Map()
 {
-	if (!m_initialized && m_buffer == VK_NULL_HANDLE)
+	if (!m_initialized || m_buffer == VK_NULL_HANDLE)
 	{
 		std::cerr << "VulkanBuffer: Cannot map an invalid buffer.\n";
 		return false;
@@ -176,7 +176,7 @@ bool VulkanBuffer::Map()
 		return false;
 	}
 
-	if (!m_memoryProperties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)
+	if ((m_memoryProperties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) == 0)
 	{
 		std::cerr
 			<< "VulkanBuffer: Memory is not host visible.\n";
@@ -222,12 +222,12 @@ bool VulkanBuffer::Write(const void* data, VkDeviceSize size, VkDeviceSize offse
 		return false;
 	}
 
-	if (m_buffer == VK_NULL_HANDLE && m_memory == VK_NULL_HANDLE)
+	if (m_buffer == VK_NULL_HANDLE || m_memory == VK_NULL_HANDLE)
 	{
 		return false;
 	}
 
-	if (!m_memoryProperties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)
+	if ((m_memoryProperties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) == 0)
 	{
 		std::cerr
 			<< "VulkanBuffer: Cannot write to non-host-visible memory.\n";
@@ -307,10 +307,22 @@ bool VulkanBuffer::CreateBuffer(const VulkanBufferDescription& description)
 
 	if (description.sharingMode == VK_SHARING_MODE_CONCURRENT)
 	{
-		createInfo.queueFamilyIndexCount = static_cast<uint32_t>(description.queueFamilyIndices.size());
+		if (description.queueFamilyIndices.size() < 2)
+		{
+			std::cerr
+				<< "VulkanBuffer: Concurrent sharing requires "
+				<< "at least two queue families.\n";
 
-		createInfo.pQueueFamilyIndices = description.queueFamilyIndices.data();
+			return false;
+		}
 
+		createInfo.queueFamilyIndexCount =
+			static_cast<uint32_t>(
+				description.queueFamilyIndices.size()
+				);
+
+		createInfo.pQueueFamilyIndices =
+			description.queueFamilyIndices.data();
 	}
 
 	VkResult result = vkCreateBuffer(m_device, &createInfo, nullptr, &m_buffer);
@@ -392,16 +404,29 @@ bool VulkanBuffer::BindMemory()
 
 }
 
-uint32_t VulkanBuffer::FindMemoryType(VkPhysicalDevice physicalDevice, uint32_t typeFilter,
-	VkMemoryPropertyFlags properties)const
+uint32_t VulkanBuffer::FindMemoryType(
+	VkPhysicalDevice physicalDevice,
+	uint32_t typeFilter,
+	VkMemoryPropertyFlags properties) const
 {
-
 	VkPhysicalDeviceMemoryProperties memoryProperties{};
-	vkGetPhysicalDeviceMemoryProperties(physicalDevice, &memoryProperties);
-	for (uint32_t i = 0; i < memoryProperties.memoryTypeCount; ++i)
+
+	vkGetPhysicalDeviceMemoryProperties(
+		physicalDevice,
+		&memoryProperties
+	);
+
+	for (uint32_t i = 0;
+		i < memoryProperties.memoryTypeCount;
+		++i)
 	{
-		bool typeSupported = (typeFilter & (1u << i)) != 0;
-		bool propertiesSupported = (memoryProperties.memoryTypes[i].propertyFlags * properties) == properties;
+		bool typeSupported =
+			(typeFilter & (1u << i)) != 0;
+
+		bool propertiesSupported =
+			(memoryProperties.memoryTypes[i].propertyFlags
+				& properties) == properties;
+
 		if (typeSupported && propertiesSupported)
 		{
 			return i;
@@ -410,7 +435,6 @@ uint32_t VulkanBuffer::FindMemoryType(VkPhysicalDevice physicalDevice, uint32_t 
 
 	return UINT32_MAX;
 }
-
 
 
 

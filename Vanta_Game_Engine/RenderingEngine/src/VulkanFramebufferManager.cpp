@@ -19,7 +19,9 @@ bool VulkanFramebufferManager::CreateFrame(
     VkExtent2D extent)
 {
     if (m_Initialize)
-        return true;
+    {
+        Destroy();
+    }
 
     if (device == VK_NULL_HANDLE)
     {
