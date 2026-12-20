@@ -28,7 +28,7 @@ public:
     bool CreateFrame(VkDevice device,
         const VulkanRenderPass& renderpass,
         const std::vector<VulkanImageView>& swapChainImageView,
-        const VulkanImageView& depthView,
+        const std::vector<VulkanImageView>& depthViews,
         VkExtent2D extent);
 
     void Destroy();

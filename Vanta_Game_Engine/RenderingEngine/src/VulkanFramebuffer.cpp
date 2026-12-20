@@ -69,7 +69,9 @@ VulkanFramebuffer& VulkanFramebuffer::operator=(
 bool VulkanFramebuffer::Initialize(VkDevice device, const VulkanRenderPass& renderpass, const VulkanImageView& SwapchainImageView, const VulkanImageView& depthImageView, VkExtent2D extent)
 {
     if (IsIntialize)
-        return true;
+    {
+        Destroy();
+    }
     if (device == VK_NULL_HANDLE)
     {
         std::cout

@@ -10,129 +10,144 @@ VulkanFramebufferManager::~VulkanFramebufferManager()
 }
 
 
-bool VulkanFramebufferManager::CreateFrame(VkDevice device, const VulkanRenderPass& renderpass, const std::vector<VulkanImageView>& swapChainImageView, const VulkanImageView& depthView, VkExtent2D extent)
+
+bool VulkanFramebufferManager::CreateFrame(
+    VkDevice device,
+    const VulkanRenderPass& renderpass,
+    const std::vector<VulkanImageView>& swapChainImageView,
+    const std::vector<VulkanImageView>& depthViews,
+    VkExtent2D extent)
 {
-	if (m_Initialize)
-	{
-		return true;
-	}
+    if (m_Initialize)
+        return true;
 
-	if (device == VK_NULL_HANDLE)
-	{
-		std::cout
-			<< "VulkanFramebufferManager::Create - "
-			"invalid VkDevice\n";
+    if (device == VK_NULL_HANDLE)
+    {
+        std::cout
+            << "VulkanFramebufferManager::Create - "
+            "invalid VkDevice\n";
 
-		return false;
-	}
+        return false;
+    }
 
-	if (!renderpass.IsInitialized())
-	{
-		std::cout
-			<< "VulkanFramebufferManager::Create - "
-			"render pass is not initialized\n";
+    if (!renderpass.IsInitialized())
+    {
+        std::cout
+            << "VulkanFramebufferManager::Create - "
+            "render pass is not initialized\n";
 
-		return false;
-	}
+        return false;
+    }
 
-	if (!swapChainImageView.empty())
-	{
-		std::cout
-			<< "VulkanFramebufferManager::Create - "
-			"swapchain image view list is empty\n";
+    // Validate swapchain image views.
+    if (swapChainImageView.empty())
+    {
+        std::cout
+            << "VulkanFramebufferManager::Create - "
+            "swapchain image view list is empty\n";
 
-		return false;
-	}
+        return false;
+    }
 
-	if (!depthView.IsCreated())
-	{
-		std::cout
-			<< "VulkanFramebufferManager::Create - "
-			"depth image view is not created\n";
+    // Validate depth image views.
+    if (depthViews.empty())
+    {
+        std::cout
+            << "VulkanFramebufferManager::Create - "
+            "depth image view list is empty\n";
 
-		return false;
+        return false;
+    }
 
-	}
-	if(extent.width == 0 ||
-		extent.height == 0)
-	{
-		std::cerr
-			<< "VulkanFramebufferManager::Create - "
-			"invalid framebuffer extent\n";
+    // Every swapchain image must have its own depth image view.
+    if (swapChainImageView.size() != depthViews.size())
+    {
+        std::cout
+            << "VulkanFramebufferManager::Create - "
+            "swapchain image view count and depth view count "
+            "do not match\n";
 
-		return false;
-	}/*
-     * ------------------------------------------------------------
-     * Create framebuffers in a temporary vector.
-     *
-     * This is important:
-     *
-     * If framebuffer #2 fails, we don't want to leave
-     * the manager containing framebuffer #0 and #1.
-     *
-     * The temporary vector owns the successfully-created
-     * framebuffers until the entire operation succeeds.
-     * ------------------------------------------------------------
-     */
-	std::vector<VulkanFramebuffer> newFrameBuffer;
-	newFrameBuffer.reserve(swapChainImageView.size());
+        return false;
+    }
 
-	/*
-	* ------------------------------------------------------------
-	* One framebuffer per swapchain image view
-	* ------------------------------------------------------------
-	*/
+    if (extent.width == 0 || extent.height == 0)
+    {
+        std::cerr
+            << "VulkanFramebufferManager::Create - "
+            "invalid framebuffer extent\n";
 
-	for (size_t i = 0; swapChainImageView.size(); ++i)
-	{
+        return false;
+    }
 
-		const VulkanImageView& swapChainView = swapChainImageView[i];
+    // Temporary framebuffer collection.
+    std::vector<VulkanFramebuffer> newFrameBuffer;
 
-		if (!swapChainView.IsCreated())
-		{
-			std::cout
-				<< "VulkanFramebufferManager::Create - "
-				"invalid swapchain image view at index "
-				<< i
-				<< '\n';
+    newFrameBuffer.reserve(swapChainImageView.size());
 
-			return false;
-		}
-		VulkanFramebuffer buffer;
-		/*
-		* The framebuffer does NOT take ownership of:
-		*
-		*     renderPass
-		*     swapchainView
-		*     depthView
-		*
-		* It only uses their Vulkan handles.
-		*/
-		if (!buffer.Initialize(device, renderpass, swapChainView, depthView, extent))
-		{
-			std::cout
-				<< "VulkanFramebufferManager::Create - "
-				"failed to create framebuffer at index "
-				<< i
-				<< '\n';
+    // One framebuffer per swapchain image.
+    for (size_t i = 0;
+        i < swapChainImageView.size();
+        ++i)
+    {
+        const VulkanImageView& swapChainView =
+            swapChainImageView[i];
 
-			return false;
-		}
-		/*
-		* Move the successfully-created framebuffer
-		* into the temporary vector.
-		*/
-		newFrameBuffer.push_back(std::move(buffer));
-	}
-	m_frameBuffers =std::move(newFrameBuffer);
+        const VulkanImageView& depthView =
+            depthViews[i];
 
-	m_extents =extent;
+        // Validate swapchain image view.
+        if (!swapChainView.IsCreated())
+        {
+            std::cout
+                << "VulkanFramebufferManager::Create - "
+                "invalid swapchain image view at index "
+                << i << '\n';
 
-	m_Initialize =true;
+            return false;
+        }
 
+        // Validate corresponding depth image view.
+        if (!depthView.IsCreated())
+        {
+            std::cout
+                << "VulkanFramebufferManager::Create - "
+                "invalid depth image view at index "
+                << i << '\n';
 
-	return true;
+            return false;
+        }
+
+        VulkanFramebuffer buffer;
+
+        // Each framebuffer gets its own depth attachment.
+        if (!buffer.Initialize(
+            device,
+            renderpass,
+            swapChainView,
+            depthView,
+            extent))
+        {
+            std::cout
+                << "VulkanFramebufferManager::Create - "
+                "failed to create framebuffer at index "
+                << i << '\n';
+
+            return false;
+        }
+
+        newFrameBuffer.push_back(std::move(buffer));
+    }
+
+    // Commit only when every framebuffer succeeds.
+    m_frameBuffers = std::move(newFrameBuffer);
+
+    m_extents = extent;
+
+    m_Initialize = true;
+
+    return true;
 }
+
 void VulkanFramebufferManager::Destroy()
 {
 	/*

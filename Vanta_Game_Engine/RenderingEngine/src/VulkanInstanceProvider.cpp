@@ -1,6 +1,6 @@
 #include "VulkanInstanceProvider.h"
 #include<iostream>
-
+#include <cstring>
 
 #ifdef NDEBUG
 static constexpr bool ENABLE_VALIDATION_LAYERS = false;
@@ -88,7 +88,14 @@ bool VulkanInstanceProvider::CreateInstance(const std::vector<const char*>& requ
 	CreateAppInfo(appinfo);
 
 	// Instance creation information
+	if (!CheckExtensionSupport(requiredExtensions))
+	{
+		std::cout
+			<< "Required Vulkan instance extensions "
+			<< "are not available.\n";
 
+		return false;
+	}
 	VkInstanceCreateInfo createInfo{};
 
 	createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;

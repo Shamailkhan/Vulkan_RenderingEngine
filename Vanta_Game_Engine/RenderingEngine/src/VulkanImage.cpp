@@ -235,33 +235,26 @@ bool VulkanImage::Create(VkDevice device, VkPhysicalDevice physical, uint32_t wi
 
 void VulkanImage::Destroy()
 {
-	if (m_device == VK_NULL_HANDLE)
+	if (m_device != VK_NULL_HANDLE)
 	{
-		m_image = VK_NULL_HANDLE;
-		m_memory = VK_NULL_HANDLE;
-		return;
+		if (m_image != VK_NULL_HANDLE)
+		{
+			vkDestroyImage(m_device, m_image, nullptr);
+		}
+
+		if (m_memory != VK_NULL_HANDLE)
+		{
+			vkFreeMemory(m_device, m_memory, nullptr);
+		}
 	}
 
-
-	if (m_image != VK_NULL_HANDLE)
-	{
-		vkDestroyImage(m_device, m_image, nullptr);
-		m_image = VK_NULL_HANDLE;
-	}
-
-	if (m_memory != VK_NULL_HANDLE)
-	{
-		vkFreeMemory(m_device, m_memory, nullptr);
-		m_memory = VK_NULL_HANDLE;
-
-	}
+	m_image = VK_NULL_HANDLE;
+	m_memory = VK_NULL_HANDLE;
 	m_device = VK_NULL_HANDLE;
 
 	m_format = VK_FORMAT_UNDEFINED;
 
 	m_width = 0;
-
 	m_height = 0;
 }
-
 
