@@ -467,13 +467,6 @@ The shared project context identifies **C++**, **Vulkan**, and **GLFW** as the c
 | Shader compiler | `glslc` or `glslangValidator` (GLSL → SPIR-V), if shaders are compiled during development |
 
 ---
-
-## 📚 Further Documentation
-
-`vulkan_scene_rendering_architecture.html` contains larger visual flowcharts for initialization, render-target creation, pipeline construction, staging uploads, the frame loop, swapchain recreation, and shutdown. Open it in a browser; Mermaid.js loads from a CDN, so internet access is required.
-
----
-
 <div align="center">
 
 *Built with 🌋 Vulkan and C++*
