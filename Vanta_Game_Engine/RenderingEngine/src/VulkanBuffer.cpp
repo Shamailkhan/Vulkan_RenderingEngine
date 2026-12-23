@@ -298,9 +298,21 @@ bool VulkanBuffer::Write(const void* data, VkDeviceSize size, VkDeviceSize offse
 bool VulkanBuffer::CreateBuffer(const VulkanBufferDescription& description)
 {
 
+	if (description.sharingMode != VK_SHARING_MODE_EXCLUSIVE &&
+		description.sharingMode != VK_SHARING_MODE_CONCURRENT)
+	{
+		std::cerr
+			<< "VulkanBuffer: Invalid sharing mode.\n";
+
+		return false;
+	}
+
 	VkBufferCreateInfo createInfo{};
 
 	createInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+	createInfo.pNext = nullptr;
+
+	createInfo.flags = 0;
 	createInfo.size = description.size;
 	createInfo.usage = description.usage;
 	createInfo.sharingMode = description.sharingMode;

@@ -18,6 +18,8 @@ VulkanCommandBuffer& VulkanCommandBuffer::operator=( VulkanCommandBuffer&& other
 {
 	if (this != &other)
 	{
+		Clear();
+
 		m_CommandBuffer = other.m_CommandBuffer;
 		m_level = other.m_level;
 		m_recording = other.m_recording;
@@ -25,6 +27,7 @@ VulkanCommandBuffer& VulkanCommandBuffer::operator=( VulkanCommandBuffer&& other
 		other.m_CommandBuffer = VK_NULL_HANDLE;
 		other.m_level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
 		other.m_recording = false;
+
 	}
 
 	return *this;

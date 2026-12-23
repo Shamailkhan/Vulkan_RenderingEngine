@@ -12,7 +12,7 @@ VulkanCommandPool::VulkanCommandPool( VulkanCommandPool&& other) noexcept
     m_CommandPool = other.m_CommandPool;
     m_queueFamilyIndex = other.m_queueFamilyIndex;
     m_Initialize = other.m_Initialize;
-
+    
     other.m_device = VK_NULL_HANDLE;
     other.m_CommandPool = VK_NULL_HANDLE;
     other.m_queueFamilyIndex = 0;
