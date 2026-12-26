@@ -38,5 +38,6 @@ private:
 	VkDevice m_device = VK_NULL_HANDLE;
 	VkImageView m_ImageView = VK_NULL_HANDLE;
 
+	VkImage m_image = VK_NULL_HANDLE;
 };
 

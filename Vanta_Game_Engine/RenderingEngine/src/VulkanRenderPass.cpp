@@ -38,7 +38,12 @@ VulkanRenderPass& VulkanRenderPass::operator=( VulkanRenderPass&& other) noexcep
 bool VulkanRenderPass::Initialize(VkDevice Device, VkFormat colorFormat, VkFormat depthFormat)
 {
 	if (m_Initialized)
-		return true;
+	{
+		return m_Device == Device &&
+			m_RenderPass != VK_NULL_HANDLE &&
+			m_ColorFormat == colorFormat &&
+			m_DepthFormat == depthFormat;
+	}
 	if (Device == VK_NULL_HANDLE)
 	{
 		std::cout
@@ -78,6 +83,8 @@ bool VulkanRenderPass::Initialize(VkDevice Device, VkFormat colorFormat, VkForma
 		return false;
 	}
 	m_Initialized = true;
+	m_ColorFormat = colorFormat;
+	m_DepthFormat = depthFormat;
 	return true;
 }
 
@@ -97,7 +104,8 @@ void VulkanRenderPass::Destroy()
 	m_RenderPass = VK_NULL_HANDLE;
 
 	m_Device = VK_NULL_HANDLE;
-
+	m_ColorFormat = VK_FORMAT_UNDEFINED;
+	m_DepthFormat = VK_FORMAT_UNDEFINED;
 	m_Initialized = false;
 
 }
@@ -224,24 +232,31 @@ VkSubpassDescription VulkanRenderPass::CreateSubPass(VkAttachmentReference& colo
 	return subpass;
 }
 
+
 VkSubpassDependency VulkanRenderPass::CreateSubPassDependency() const
 {
 	VkSubpassDependency dependency{};
-	// External operations before our subpass.
+
 	dependency.srcSubpass = VK_SUBPASS_EXTERNAL;
-	// Our first and only subpass.
 	dependency.dstSubpass = 0;
-	// Wait for previous color output operations.
-	dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT
-		| VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT
-		| VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+
+	dependency.srcStageMask =
+		VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
+		VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+		VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+
 	dependency.srcAccessMask = 0;
 
-	dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT
-		| VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
-	dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT
-		| VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+	dependency.dstStageMask =
+		VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
+		VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+		VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+
+	dependency.dstAccessMask =
+		VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+		VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+
+	dependency.dependencyFlags = 0;
+
 	return dependency;
-
-
 }

@@ -35,7 +35,8 @@ private:
 private:
 	VkDevice m_Device = VK_NULL_HANDLE;
 	VkRenderPass m_RenderPass = VK_NULL_HANDLE;
-
+	VkFormat m_ColorFormat = VK_FORMAT_UNDEFINED;
+	VkFormat m_DepthFormat = VK_FORMAT_UNDEFINED;
 	bool m_Initialized = false;
 
 };

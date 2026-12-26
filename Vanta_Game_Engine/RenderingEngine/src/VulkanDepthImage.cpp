@@ -55,7 +55,17 @@ VulkanDepthImage::~VulkanDepthImage()
 bool VulkanDepthImage::Initialization(VkPhysicalDevice physicalDevice, VkDevice device, VkExtent2D ImageExtent)
 {
 	if (m_initialized)
-		return true;
+	{
+		if (m_device == device &&
+			m_physicalDevice == physicalDevice &&
+			m_extent.width == ImageExtent.width &&
+			m_extent.height == ImageExtent.height)
+		{
+			return true;
+		}
+
+		Destroy();
+	}
 	if (physicalDevice == VK_NULL_HANDLE)
 	{
 		std::cout

@@ -47,7 +47,7 @@ private:
 		VkMemoryPropertyFlags properties) const;
 
 private:
-	VkDevice m_device;
+	VkDevice m_device=VK_NULL_HANDLE;
 	
 
 	VkDeviceMemory m_memory = VK_NULL_HANDLE;

@@ -10,7 +10,7 @@ VulkanImageView::VulkanImageView(VulkanImageView&& other) noexcept
 	m_ImageView(other.m_ImageView)
 {
 	other.m_device = VK_NULL_HANDLE;
-
+	other.m_image = VK_NULL_HANDLE;
 	other.m_ImageView = VK_NULL_HANDLE;
 }
 VulkanImageView& VulkanImageView::operator=(VulkanImageView&& other)  noexcept
@@ -27,14 +27,13 @@ VulkanImageView& VulkanImageView::operator=(VulkanImageView&& other)  noexcept
 
 	m_ImageView =
 		other.m_ImageView;
-
-
+	m_image = other.m_image;
 	other.m_device =
 		VK_NULL_HANDLE;
 
 	other.m_ImageView =
 		VK_NULL_HANDLE;
-
+	other.m_image = VK_NULL_HANDLE;
 
 	return *this;
 }
@@ -121,7 +120,7 @@ bool VulkanImageView::Create(VkDevice device, VkImage image, VkFormat format,
 
 	VkResult result = vkCreateImageView(m_device, &imageViewCreateInfo, nullptr, &m_ImageView);
 
-
+	m_image = image;
 	if (result != VK_SUCCESS)
 	{
 		std::cout
@@ -152,5 +151,6 @@ void VulkanImageView::Destroy()
 		vkDestroyImageView(m_device,m_ImageView,nullptr);
 		m_ImageView = VK_NULL_HANDLE;
 	}
+	m_image = VK_NULL_HANDLE;
 	m_device = VK_NULL_HANDLE;
 }

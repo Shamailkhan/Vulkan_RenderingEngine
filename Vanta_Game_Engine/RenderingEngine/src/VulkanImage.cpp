@@ -1,255 +1,268 @@
-#include "VulkanImage.h"
-#include <iostream>
 
+#include "VulkanImage.h"
+
+#include <iostream>
+#include <limits>
 
 VulkanImage::~VulkanImage()
 {
-	Destroy();
-}
-uint32_t VulkanImage::FindMemoryType(VkPhysicalDevice physicalDevice, uint32_t typeFilter,
-	VkMemoryPropertyFlags properties) const
-{
-
-	VkPhysicalDeviceMemoryProperties memoryProperties{};
-
-	vkGetPhysicalDeviceMemoryProperties(physicalDevice, &memoryProperties);
-
-	for (uint32_t i = 0; i < memoryProperties.memoryTypeCount; ++i)
-	{
-
-		const bool typeSupport = (typeFilter & (1u << i)) != 0;
-		const bool propertiesSupported =
-			(
-				memoryProperties.memoryTypes[i].propertyFlags
-				& properties
-				) == properties;
-
-
-		if (typeSupport && propertiesSupported)
-		{
-			return i;
-		}
-	}
-	return UINT32_MAX;
-
+    Destroy();
 }
 
 VulkanImage::VulkanImage(VulkanImage&& other) noexcept
-	: m_device(other.m_device),
-	m_image(other.m_image),
-	m_memory(other.m_memory),
-	m_format(other.m_format),
-	m_width(other.m_width),
-	m_height(other.m_height)
+    : m_device(other.m_device),
+    m_memory(other.m_memory),
+    m_image(other.m_image),
+    m_format(other.m_format),
+    m_width(other.m_width),
+    m_height(other.m_height)
 {
-	other.m_device = VK_NULL_HANDLE;
-	other.m_image = VK_NULL_HANDLE;
-	other.m_memory = VK_NULL_HANDLE;
-	other.m_format = VK_FORMAT_UNDEFINED;
-	other.m_width = 0;
-	other.m_height = 0;
+    other.m_device = VK_NULL_HANDLE;
+    other.m_memory = VK_NULL_HANDLE;
+    other.m_image = VK_NULL_HANDLE;
+    other.m_format = VK_FORMAT_UNDEFINED;
+    other.m_width = 0;
+    other.m_height = 0;
 }
 
 VulkanImage& VulkanImage::operator=(VulkanImage&& other) noexcept
 {
-	
-	if (this == &other)
-		return *this;
+    if (this == &other)
+        return *this;
 
-	Destroy();
-	m_device = other.m_device;
-	m_image = other.m_image;
-	m_memory = other.m_memory;
-	m_format = other.m_format;
-	m_width = other.m_width;
-	m_height = other.m_height;
+    Destroy();
 
-	other.m_device = VK_NULL_HANDLE;
-	other.m_image = VK_NULL_HANDLE;
-	other.m_memory = VK_NULL_HANDLE;
-	other.m_format = VK_FORMAT_UNDEFINED;
-	other.m_width = 0;
-	other.m_height = 0;
+    m_device = other.m_device;
+    m_memory = other.m_memory;
+    m_image = other.m_image;
+    m_format = other.m_format;
+    m_width = other.m_width;
+    m_height = other.m_height;
 
-	return *this;
+    other.m_device = VK_NULL_HANDLE;
+    other.m_memory = VK_NULL_HANDLE;
+    other.m_image = VK_NULL_HANDLE;
+    other.m_format = VK_FORMAT_UNDEFINED;
+    other.m_width = 0;
+    other.m_height = 0;
 
-
-
+    return *this;
 }
 
-bool VulkanImage::Create(VkDevice device, VkPhysicalDevice physical, uint32_t width,
-	uint32_t height, VkFormat format, VkImageTiling tiling, VkImageUsageFlags usage, 
-	VkMemoryPropertyFlags memoryProperties)
+uint32_t VulkanImage::FindMemoryType(
+    VkPhysicalDevice physicalDevice,
+    uint32_t typeFilter,
+    VkMemoryPropertyFlags properties) const
 {
+    VkPhysicalDeviceMemoryProperties memoryProperties{};
 
-	if (device == VK_NULL_HANDLE)
-	{
-		std::cout
-			<< "VulkanImage::Create failed: "
-			<< "invalid VkDevice."
-			<< std::endl;
+    vkGetPhysicalDeviceMemoryProperties(
+        physicalDevice,
+        &memoryProperties
+    );
 
-		return false;
-	}
-	if (physical == VK_NULL_HANDLE)
-	{
-		std::cout
-			<< "VulkanImage::Create failed: "
-			<< "invalid VkPhysicalDevice."
-			<< std::endl;
+    for (uint32_t i = 0;
+        i < memoryProperties.memoryTypeCount;
+        ++i)
+    {
+        const bool typeSupported =
+            (typeFilter & (1u << i)) != 0;
 
-		return false;
-	}
-	if (format == VK_FORMAT_UNDEFINED || usage == 0)
-	{
-		std::cout << "Invalid image format or usage flags.\n";
-		return false;
-	}
-	if (width == 0 || height == 0)
-	{
+        const bool propertiesSupported =
+            (memoryProperties.memoryTypes[i].propertyFlags
+                & properties) == properties;
 
-		std::cout << "Vulkan Image Creation Failed Image diamensions are zero" << std::endl;
-		return false;
-	}
+        if (typeSupported && propertiesSupported)
+            return i;
+    }
 
-	// Destroy previous image if one exists
-	Destroy();
-	m_device = device;
+    return UINT32_MAX;
+}
 
-	m_format = format;
+bool VulkanImage::Create(
+    VkDevice device,
+    VkPhysicalDevice physical,
+    uint32_t width,
+    uint32_t height,
+    VkFormat format,
+    VkImageTiling tiling,
+    VkImageUsageFlags usage,
+    VkMemoryPropertyFlags memoryProperties)
+{
+    if (device == VK_NULL_HANDLE ||
+        physical == VK_NULL_HANDLE)
+    {
+        std::cerr << "VulkanImage: Invalid device.\n";
+        return false;
+    }
 
-	m_width = width;
+    if (width == 0 || height == 0)
+    {
+        std::cerr << "VulkanImage: Invalid image dimensions.\n";
+        return false;
+    }
 
-	m_height = height;
+    if (format == VK_FORMAT_UNDEFINED || usage == 0)
+    {
+        std::cerr << "VulkanImage: Invalid format or usage.\n";
+        return false;
+    }
 
-	VkImageCreateInfo imageCreateInfo{};
-	imageCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-	imageCreateInfo.pNext = nullptr;
-	imageCreateInfo.flags = 0;
+    if (tiling != VK_IMAGE_TILING_OPTIMAL &&
+        tiling != VK_IMAGE_TILING_LINEAR)
+    {
+        std::cerr << "VulkanImage: Invalid image tiling.\n";
+        return false;
+    }
 
-	imageCreateInfo.imageType =
-		VK_IMAGE_TYPE_2D;
-	imageCreateInfo.format = format;
+    // Release any previously owned image.
+    Destroy();
 
-	imageCreateInfo.extent.height = height;
-	imageCreateInfo.extent.width = width;
-	imageCreateInfo.extent.depth = 1;
+    m_device = device;
+    m_format = format;
+    m_width = width;
+    m_height = height;
 
-	imageCreateInfo.mipLevels = 1;
-	imageCreateInfo.arrayLayers = 1;
-	imageCreateInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-	imageCreateInfo.tiling = tiling;
-	imageCreateInfo.usage = usage;
-	imageCreateInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    VkImageCreateInfo imageInfo{};
 
-	imageCreateInfo.queueFamilyIndexCount =
-		0;
+    imageInfo.sType =
+        VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
 
-	imageCreateInfo.pQueueFamilyIndices =
-		nullptr;
+    imageInfo.imageType = VK_IMAGE_TYPE_2D;
+    imageInfo.format = format;
 
-	imageCreateInfo.initialLayout =VK_IMAGE_LAYOUT_UNDEFINED;
+    imageInfo.extent.width = width;
+    imageInfo.extent.height = height;
+    imageInfo.extent.depth = 1;
 
-	VkResult result = vkCreateImage(m_device, &imageCreateInfo, nullptr,& m_image);
+    imageInfo.mipLevels = 1;
+    imageInfo.arrayLayers = 1;
 
-	if (result != VK_SUCCESS)
-	{
-		std::cout
-			<< "Failed to create VkImage. "
-			<< "VkResult = "
-			<< result
-			<< std::endl;
+    imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
 
-		Destroy();
-		return false;
-	}
-	VkMemoryRequirements memoryRequirments{};
+    imageInfo.tiling = tiling;
+    imageInfo.usage = usage;
 
-	vkGetImageMemoryRequirements(m_device, m_image, &memoryRequirments);
+    imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
-	uint32_t memoryTypeIndex =
-		FindMemoryType(
-			physical,
-			memoryRequirments.memoryTypeBits,
-			memoryProperties
-		);
+    imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 
-	if (memoryTypeIndex == UINT32_MAX)
-	{
-		std::cout
-			<< "Failed to find suitable memory type "
-			<< "for VkImage."
-			<< std::endl;
+    VkResult result = vkCreateImage(
+        m_device,
+        &imageInfo,
+        nullptr,
+        &m_image
+    );
 
-		Destroy();
+    if (result != VK_SUCCESS)
+    {
+        std::cerr
+            << "VulkanImage: vkCreateImage failed: "
+            << result << '\n';
 
-		return false;
-	}
-	// VkMemoryAllocateInfo
+        Destroy();
+        return false;
+    }
 
-	VkMemoryAllocateInfo allocationInfo{};
-	allocationInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-	allocationInfo.allocationSize = memoryRequirments.size;
-	allocationInfo.memoryTypeIndex = memoryTypeIndex;
-	allocationInfo.pNext = nullptr;
+    VkMemoryRequirements requirements{};
 
+    vkGetImageMemoryRequirements(
+        m_device,
+        m_image,
+        &requirements
+    );
 
-	// Allocate memory
+    const uint32_t memoryTypeIndex =
+        FindMemoryType(
+            physical,
+            requirements.memoryTypeBits,
+            memoryProperties
+        );
 
-	result = vkAllocateMemory(m_device, &allocationInfo, nullptr, &m_memory);
-	if (result != VK_SUCCESS)
-	{
-		std::cout
-			<< "Failed to allocate image memory. "
-			<< "VkResult = "
-			<< result
-			<< std::endl;
+    if (memoryTypeIndex == UINT32_MAX)
+    {
+        std::cerr
+            << "VulkanImage: No suitable memory type found.\n";
 
-		Destroy();
+        Destroy();
+        return false;
+    }
 
-		return false;
-	}
+    VkMemoryAllocateInfo allocationInfo{};
 
-	result = vkBindImageMemory(m_device, m_image, m_memory, 0);
-	if (result != VK_SUCCESS)
-	{
-		std::cout
-			<< "Failed to bind image memory. "
-			<< "VkResult = "
-			<< result
-			<< std::endl;
+    allocationInfo.sType =
+        VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
 
-		Destroy();
+    allocationInfo.allocationSize = requirements.size;
 
-		return false;
-	}
+    allocationInfo.memoryTypeIndex = memoryTypeIndex;
 
-	return true;
+    result = vkAllocateMemory(
+        m_device,
+        &allocationInfo,
+        nullptr,
+        &m_memory
+    );
 
+    if (result != VK_SUCCESS)
+    {
+        std::cerr
+            << "VulkanImage: vkAllocateMemory failed: "
+            << result << '\n';
+
+        Destroy();
+        return false;
+    }
+
+    result = vkBindImageMemory(
+        m_device,
+        m_image,
+        m_memory,
+        0
+    );
+
+    if (result != VK_SUCCESS)
+    {
+        std::cerr
+            << "VulkanImage: vkBindImageMemory failed: "
+            << result << '\n';
+
+        Destroy();
+        return false;
+    }
+
+    return true;
 }
 
 void VulkanImage::Destroy()
 {
-	if (m_device != VK_NULL_HANDLE)
-	{
-		if (m_image != VK_NULL_HANDLE)
-		{
-			vkDestroyImage(m_device, m_image, nullptr);
-		}
+    if (m_device != VK_NULL_HANDLE)
+    {
+        if (m_image != VK_NULL_HANDLE)
+        {
+            vkDestroyImage(
+                m_device,
+                m_image,
+                nullptr
+            );
+        }
 
-		if (m_memory != VK_NULL_HANDLE)
-		{
-			vkFreeMemory(m_device, m_memory, nullptr);
-		}
-	}
+        if (m_memory != VK_NULL_HANDLE)
+        {
+            vkFreeMemory(
+                m_device,
+                m_memory,
+                nullptr
+            );
+        }
+    }
 
-	m_image = VK_NULL_HANDLE;
-	m_memory = VK_NULL_HANDLE;
-	m_device = VK_NULL_HANDLE;
+    m_device = VK_NULL_HANDLE;
+    m_image = VK_NULL_HANDLE;
+    m_memory = VK_NULL_HANDLE;
 
-	m_format = VK_FORMAT_UNDEFINED;
+    m_format = VK_FORMAT_UNDEFINED;
 
-	m_width = 0;
-	m_height = 0;
+    m_width = 0;
+    m_height = 0;
 }
-

@@ -66,69 +66,75 @@ VulkanFramebuffer& VulkanFramebuffer::operator=(
 
 }
 
-bool VulkanFramebuffer::Initialize(VkDevice device, const VulkanRenderPass& renderpass, const VulkanImageView& SwapchainImageView, const VulkanImageView& depthImageView, VkExtent2D extent)
+
+bool VulkanFramebuffer::Initialize(
+    VkDevice device,
+    const VulkanRenderPass& renderpass,
+    const VulkanImageView& SwapchainImageView,
+    const VulkanImageView& depthImageView,
+    VkExtent2D extent)
 {
-    if (IsIntialize)
-    {
-        Destroy();
-    }
     if (device == VK_NULL_HANDLE)
     {
-        std::cout
-            << "VulkanFramebuffer::Initialize - "
-            "invalid VkDevice\n";
+        std::cerr
+            << "VulkanFramebuffer: Invalid device.\n";
 
         return false;
     }
-    if (!renderpass.IsInitialized())
+
+    if (!renderpass.IsInitialized() ||
+        renderpass.GetHandle() == VK_NULL_HANDLE)
     {
-        std::cout
-            << "VulkanFramebuffer::Initialize - "
-            "render pass is not initialized\n";
+        std::cerr
+            << "VulkanFramebuffer: Invalid render pass.\n";
 
         return false;
     }
-    if (!SwapchainImageView.IsCreated())
+
+    if (!SwapchainImageView.IsCreated() ||
+        SwapchainImageView.GetHandle() == VK_NULL_HANDLE)
     {
-        std::cout
-            << "VulkanFramebuffer::Initialize - "
-            "swap chain image view is not initialized\n";
+        std::cerr
+            << "VulkanFramebuffer: Invalid swapchain image view.\n";
 
         return false;
     }
 
-    if (!depthImageView.IsCreated())
+    if (!depthImageView.IsCreated() ||
+        depthImageView.GetHandle() == VK_NULL_HANDLE)
     {
-        std::cout
-            << "VulkanFramebuffer::Initialize - "
-            "depth image view is not initialized\n";
+        std::cerr
+            << "VulkanFramebuffer: Invalid depth image view.\n";
 
         return false;
     }
+
     if (extent.width == 0 || extent.height == 0)
     {
-        std::cout
-            << "VulkanFramebuffer::Initialize - "
-            "invalid framebuffer extent\n";
+        std::cerr
+            << "VulkanFramebuffer: Invalid extent.\n";
 
         return false;
     }
+
+    // Validate first, then replace the old framebuffer.
+    Destroy();
+
     m_device = device;
     m_extent = extent;
-    if (!CreateFrameBuffer(renderpass, SwapchainImageView, depthImageView))
+
+    if (!CreateFrameBuffer(
+        renderpass,
+        SwapchainImageView,
+        depthImageView))
     {
-        m_device =
-            VK_NULL_HANDLE;
-
-        m_extent =
-        {};
-
+        Destroy();
         return false;
     }
+
     IsIntialize = true;
 
     return true;
-
 }
 
 bool VulkanFramebuffer::CreateFrameBuffer(const VulkanRenderPass& renderPass, const VulkanImageView& swapChainImage, const VulkanImageView& depthImageView)
