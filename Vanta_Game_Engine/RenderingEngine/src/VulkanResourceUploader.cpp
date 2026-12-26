@@ -1,32 +1,57 @@
 #include "VulkanResourceUploader.h"
 
-bool VulkanResourceUploader::Initialize(VulkanBufferManager& bufferManager, VulkanUploadManager& uploadManager)
+
+bool VulkanResourceUploader::Initialize(
+    VulkanBufferManager& bufferManager,
+    VulkanUploadManager& uploadManager)
 {
-    if (!bufferManager.IsInitialized() || !uploadManager.Initialized())
+    if (m_initialize)
+    {
+        return m_bufferManager == &bufferManager &&
+            m_uploadManager == &uploadManager;
+    }
+
+    if (!bufferManager.IsInitialized() ||
+        !uploadManager.Initialized())
     {
         std::cerr
             << "VulkanResourceUploader: Required managers "
-            "are not initialized.\n";
+            << "are not initialized.\n";
 
         return false;
-   }
+    }
 
     m_bufferManager = &bufferManager;
     m_uploadManager = &uploadManager;
 
     m_initialize = true;
+
     return true;
 }
 
+
 VulkanBuffer* VulkanResourceUploader::CreateDeviceLocalBuffer(const std::string& name, const void* data, VkDeviceSize size, VkBufferUsageFlags usage)
 {
-    if (!m_initialize)
+    if (!m_initialize ||
+        m_bufferManager == nullptr ||
+        m_uploadManager == nullptr)
     {
+        std::cerr
+            << "VulkanResourceUploader: "
+            << "Uploader is not initialized.\n";
+
         return nullptr;
     }
 
-    if (data == nullptr || size == 0 || usage == 0)
+    if (name.empty() ||
+        data == nullptr ||
+        size == 0 ||
+        usage == 0)
     {
+        std::cerr
+            << "VulkanResourceUploader: "
+            << "Invalid buffer creation arguments.\n";
+
         return nullptr;
     }
 
@@ -43,6 +68,9 @@ VulkanBuffer* VulkanResourceUploader::CreateDeviceLocalBuffer(const std::string&
     VulkanBuffer* destinationBuffer = m_bufferManager->Create(name, description);
     if (destinationBuffer == nullptr)
     {
+        std::cerr
+            << "VulkanResourceUploader: "
+            << "Failed to create destination buffer.\n";
         return nullptr;
 
     }
@@ -52,6 +80,10 @@ VulkanBuffer* VulkanResourceUploader::CreateDeviceLocalBuffer(const std::string&
 
     if (!m_uploadManager->UploadBuffer(data, size, *destinationBuffer))
     {
+        std::cerr
+            << "VulkanResourceUploader: "
+            << "Failed to upload buffer data.\n";
+
         m_bufferManager->Remove(name);
 
         return nullptr;
@@ -78,10 +110,14 @@ VulkanBuffer* VulkanResourceUploader::CreateIndexBuffer(const std::string& name,
 bool VulkanResourceUploader::UploadToExisitBuffer(const void* data, VkDeviceSize size, VulkanBuffer& destinationBuffer, VkDeviceSize destinationOffset)
 {
     
-    if (!m_initialize)
+    if (!m_initialize ||
+        m_uploadManager == nullptr ||
+        data == nullptr ||
+        size == 0)
     {
         return false;
     }
+
 
     return m_uploadManager->UploadBuffer(data, size, destinationBuffer, destinationOffset);
 

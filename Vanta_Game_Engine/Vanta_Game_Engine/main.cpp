@@ -5,7 +5,7 @@
 #include "VulkanPhysicalDeviceProvider.h"
 #include <VulkanLogicalDeviceProvider.h>
 #include <iostream>
-
+#include "Renderer/VulkanTriangleRenderer.h"
 
 int main()
 {
@@ -153,7 +153,29 @@ int main()
         return -1;
     }
 
+    VulkanTriangleRenderer renderer;
 
+    if (!renderer.Initialize(
+        window,
+        physicalDeviceProvider,
+        logicalDevice,
+        surface,
+        physicalDeviceProvider.GetQueueFamiliesIndices()))
+    {
+        std::cerr << "Triangle renderer initialization failed.\n";
+        return -1;
+    }
+
+    while (!window.ShouldClose())
+    {
+        window.PollEvent();
+        renderer.DrawFrame();
+    }
+
+    renderer.Destroy();
+
+    // Destroy the logical device only after renderer resources are gone.
+    logicalDevice.DestroyDevice();
     // ============================================================
     // 6. Main Loop
     // ============================================================

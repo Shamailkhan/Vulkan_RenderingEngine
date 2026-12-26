@@ -180,7 +180,7 @@
       <PrecompiledHeaderFile>
       </PrecompiledHeaderFile>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>$(VULKAN_SDK)\Include;C:\Users\Test\Downloads\glfw-3.5.1.bin.WIN64\glfw-3.5.1.bin.WIN64\include;$(SolutionDir)RenderingEngine\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(VULKAN_SDK)\Include;C:\Users\Test\Downloads\glfw-3.5.1.bin.WIN64\glfw-3.5.1.bin.WIN64\include;$(SolutionDir)RenderingEngine\include;$(SolutionDir)RenderingEngine\Shader;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>

@@ -33,6 +33,10 @@ public:
 
 	VkExtent2D GetExtent() const { return m_extent; }
 
+	const VulkanImageView& GetImageViewObject() const
+{
+    return m_depthImageView;
+}
 	bool IsInitialized() const { return m_initialized; }
 
 private:

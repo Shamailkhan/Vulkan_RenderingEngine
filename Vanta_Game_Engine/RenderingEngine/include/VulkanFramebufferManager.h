@@ -3,7 +3,7 @@
 #include"VulkanFramebuffer.h"
 #include "VulkanRenderPass.h"
 #include "VulkanImageView.h"
-
+#include "VulkanDepthImage.h"
 #include "vulkan/vulkan.h"
 
 #include <cstdint>
@@ -28,7 +28,7 @@ public:
     bool CreateFrame(VkDevice device,
         const VulkanRenderPass& renderpass,
         const std::vector<VulkanImageView>& swapChainImageView,
-        const std::vector<VulkanImageView>& depthViews,
+        const std::vector<VulkanDepthImage>& depthImages,
         VkExtent2D extent);
 
     void Destroy();

@@ -7,8 +7,8 @@ public :
 	VulkanRenderPass() = default;
 	~VulkanRenderPass();
 	//No copying 
-	VulkanRenderPass(VulkanRenderPass&) = delete;
-	VulkanRenderPass& operator=( VulkanRenderPass&) = delete;
+	VulkanRenderPass(const VulkanRenderPass&) = delete;
+	VulkanRenderPass& operator=( const VulkanRenderPass&) = delete;
 
 	// Move support
 	VulkanRenderPass( VulkanRenderPass&& other) noexcept;

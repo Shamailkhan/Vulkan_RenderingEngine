@@ -180,10 +180,10 @@ bool VulkanPipelineCache::CreatePipelineCache(const void* initialData, size_t in
 }
 
 
-bool VulkanPipelineCache::GetCacheData(std::vector<uint8_t>& data) const
-{
-	data.clear();
 
+bool VulkanPipelineCache::GetCacheData(
+	std::vector<uint8_t>& data) const
+{
 	if (!m_initialized ||
 		m_Device == VK_NULL_HANDLE ||
 		m_pipelineCache == VK_NULL_HANDLE)
@@ -193,7 +193,6 @@ bool VulkanPipelineCache::GetCacheData(std::vector<uint8_t>& data) const
 
 	size_t dataSize = 0;
 
-	// First call: query the required size.
 	VkResult result = vkGetPipelineCacheData(
 		m_Device,
 		m_pipelineCache,
@@ -201,12 +200,20 @@ bool VulkanPipelineCache::GetCacheData(std::vector<uint8_t>& data) const
 		nullptr
 	);
 
-	if (result != VK_SUCCESS || dataSize == 0)
+	if (result != VK_SUCCESS)
+	{
+		data.clear();
 		return false;
+	}
+
+	if (dataSize == 0)
+	{
+		data.clear();
+		return true;
+	}
 
 	data.resize(dataSize);
 
-	// Second call: retrieve the actual cache data.
 	result = vkGetPipelineCacheData(
 		m_Device,
 		m_pipelineCache,
@@ -220,9 +227,7 @@ bool VulkanPipelineCache::GetCacheData(std::vector<uint8_t>& data) const
 		return false;
 	}
 
-	// The returned size may differ from the initially queried size.
 	data.resize(dataSize);
-
 	return true;
 }
 

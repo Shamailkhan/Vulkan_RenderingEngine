@@ -15,7 +15,7 @@ bool VulkanFramebufferManager::CreateFrame(
     VkDevice device,
     const VulkanRenderPass& renderpass,
     const std::vector<VulkanImageView>& swapChainImageView,
-    const std::vector<VulkanImageView>& depthViews,
+    const std::vector<VulkanDepthImage>& depthImages,
     VkExtent2D extent)
 {
     if (m_Initialize)
@@ -52,7 +52,7 @@ bool VulkanFramebufferManager::CreateFrame(
     }
 
     // Validate depth image views.
-    if (depthViews.empty())
+    if (depthImages.empty())
     {
         std::cout
             << "VulkanFramebufferManager::Create - "
@@ -62,7 +62,7 @@ bool VulkanFramebufferManager::CreateFrame(
     }
 
     // Every swapchain image must have its own depth image view.
-    if (swapChainImageView.size() != depthViews.size())
+    if (swapChainImageView.size() != depthImages.size())
     {
         std::cout
             << "VulkanFramebufferManager::Create - "
@@ -95,7 +95,7 @@ bool VulkanFramebufferManager::CreateFrame(
             swapChainImageView[i];
 
         const VulkanImageView& depthView =
-            depthViews[i];
+            depthImages[i].GetImageViewObject();
 
         // Validate swapchain image view.
         if (!swapChainView.IsCreated())

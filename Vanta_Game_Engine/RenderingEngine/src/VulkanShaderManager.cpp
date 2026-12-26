@@ -9,12 +9,11 @@ VulkanShaderManager::~VulkanShaderManager()
 	Destroy();
 }
 
-bool VulkanShaderManager::Initialize(const VulkanLogicalDeviceProvider& logicalDevice)
+
+
+bool VulkanShaderManager::Initialize(
+	const VulkanLogicalDeviceProvider& logicalDevice)
 {
-	if (m_initialized)
-	{
-		Destroy();
-	}
 	if (logicalDevice.GetDevice() == VK_NULL_HANDLE)
 	{
 		std::cerr
@@ -23,11 +22,17 @@ bool VulkanShaderManager::Initialize(const VulkanLogicalDeviceProvider& logicalD
 		return false;
 	}
 
+	if (m_initialized)
+	{
+		return m_logicalDevice == &logicalDevice &&
+			m_logicalDevice->GetDevice() ==
+			logicalDevice.GetDevice();
+	}
+
 	m_logicalDevice = &logicalDevice;
 	m_initialized = true;
 
 	return true;
-	
 }
 
 VulkanShaderModule* VulkanShaderManager::Create(const std::string& name, const std::string& filename)
