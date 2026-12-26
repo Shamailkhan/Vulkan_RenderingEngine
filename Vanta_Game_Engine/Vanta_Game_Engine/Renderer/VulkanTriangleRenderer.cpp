@@ -230,7 +230,7 @@ bool VulkanTriangleRenderer::CreateGraphicsPipeline()
     {
         vertexShader = m_shaderManager.Create(
             "TriangleVertexShader",
-            "Shader/Triangle.vert.spv"
+            "../RenderingEngine/Shader/Triangle.vert.spv"
         );
     }
 
@@ -245,7 +245,7 @@ bool VulkanTriangleRenderer::CreateGraphicsPipeline()
     {
         fragmentShader = m_shaderManager.Create(
             "TriangleFragmentShader",
-            "Shader/Triangle.frag.spv"
+            "../RenderingEngine/Shader/Triangle.frag.spv"
         );
     }
 

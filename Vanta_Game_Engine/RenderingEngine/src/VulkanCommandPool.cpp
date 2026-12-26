@@ -73,26 +73,38 @@ bool VulkanCommandPool::Initialize(VkDevice device, uint32_t queueFamilyIndex, V
 
 bool VulkanCommandPool::Destroy()
 {
-
-    // Never destroy a pool that has active users.
     if (m_activeUsers > 0)
     {
         std::cerr
-            << "VulkanCommandPool: Cannot destroy "
-            << "command pool while it is in use.\n";
+            << "VulkanCommandPool: Cannot destroy command pool "
+            << "while active users exist.\n";
 
         return false;
     }
 
-    if (m_device != VK_NULL_HANDLE &&
-        m_CommandPool != VK_NULL_HANDLE)
+    if (m_CommandPool == VK_NULL_HANDLE)
     {
-        vkDestroyCommandPool(
-            m_device,
-            m_CommandPool,
-            nullptr
-        );
+        m_device = VK_NULL_HANDLE;
+        m_queueFamilyIndex = 0;
+        m_Initialize = false;
+
+        return true;
     }
+
+    if (m_device == VK_NULL_HANDLE)
+    {
+        std::cerr
+            << "VulkanCommandPool: Invalid device while "
+            << "destroying command pool.\n";
+
+        return false;
+    }
+
+    vkDestroyCommandPool(
+        m_device,
+        m_CommandPool,
+        nullptr
+    );
 
     m_CommandPool = VK_NULL_HANDLE;
     m_device = VK_NULL_HANDLE;
