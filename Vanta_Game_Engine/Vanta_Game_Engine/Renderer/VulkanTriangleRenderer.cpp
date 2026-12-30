@@ -4,14 +4,15 @@
 #include <stdexcept>
 #include <cstddef>
 #include <algorithm>
-
+#include <cmath>
+#include <vector>
 namespace
 {
-    const std::vector<VulkanTriangleVertex> TRIANGLE_VERTICES =
+    const std::vector<VulkanVertex> TRIANGLE_VERTICES =
     {
-        { {  0.0f, -0.5f }, { 1.0f, 0.0f, 0.0f } },
+        { {  -0.5f, -0.5f }, { 1.0f, 0.0f, 0.0f } },
         { {  0.5f,  0.5f }, { 0.0f, 1.0f, 0.0f } },
-        { { -0.5f,  0.5f }, { 0.0f, 0.0f, 1.0f } }
+        { { 0.5f,  -0.5f }, { 0.0f, 0.0f, 1.0f } }
     };
 
     bool CheckVkResult(VkResult result, const char* operation)
@@ -24,6 +25,28 @@ namespace
             << result << '\n';
 
         return false;
+    }
+
+    std::vector<VulkanVertex> GenerateCircleVertices(float  radius, uint32_t segments)
+    {
+        std::vector<VulkanVertex> vertices;
+
+        const float PI = 3.14159265359f;
+
+        for (uint32_t i = 0; i <= segments; ++i)
+        {
+            float angle =
+                2.0f * PI * i / segments;
+            float x = radius * std::cos(angle);
+            float y = radius * std::sin(angle);
+            vertices.push_back(
+                {
+                    { x, y },
+                    { 1.0f, 0.0f, 0.0f }
+                }
+            );
+        }
+        return vertices;
     }
 }
 
@@ -202,8 +225,31 @@ bool VulkanTriangleRenderer::CreateRenderPass()
 
 bool VulkanTriangleRenderer::CreateVertexBuffer()
 {
+
+    std::vector<VulkanVertex> vertices = GenerateCircleVertices(0.5, 72);
+
+
     const VkDeviceSize bufferSize =
-        sizeof(VulkanTriangleVertex) * TRIANGLE_VERTICES.size();
+        sizeof(VulkanVertex) * vertices.size();
+
+    VulkanBuffer* vertexBuffer =
+        m_resourceUploader.CreateVertexBuffer(
+            "CircleVertexBuffer",
+            vertices.data(),
+            bufferSize
+        );
+
+    if (!vertexBuffer)
+    {
+        std::cerr << "Failed to create triangle vertex buffer.\n";
+        return false;
+    }
+
+    return true;
+
+
+    /*const VkDeviceSize bufferSize =
+        sizeof(VulkanVertex) * TRIANGLE_VERTICES.size();
 
     VulkanBuffer* vertexBuffer =
         m_resourceUploader.CreateVertexBuffer(
@@ -218,7 +264,7 @@ bool VulkanTriangleRenderer::CreateVertexBuffer()
         return false;
     }
 
-    return true;
+    return true;*/
 }
 
 bool VulkanTriangleRenderer::CreateGraphicsPipeline()
@@ -282,7 +328,7 @@ bool VulkanTriangleRenderer::CreateGraphicsPipeline()
     // Vertex input
     VkVertexInputBindingDescription binding{};
     binding.binding = 0;
-    binding.stride = sizeof(VulkanTriangleVertex);
+    binding.stride = sizeof(VulkanVertex);
     binding.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
 
     VkVertexInputAttributeDescription positionAttribute{};
@@ -290,14 +336,14 @@ bool VulkanTriangleRenderer::CreateGraphicsPipeline()
     positionAttribute.binding = 0;
     positionAttribute.format = VK_FORMAT_R32G32_SFLOAT;
     positionAttribute.offset =
-        static_cast<uint32_t>(offsetof(VulkanTriangleVertex, position));
+        static_cast<uint32_t>(offsetof(VulkanVertex, position));
 
     VkVertexInputAttributeDescription colorAttribute{};
     colorAttribute.location = 1;
     colorAttribute.binding = 0;
     colorAttribute.format = VK_FORMAT_R32G32B32_SFLOAT;
     colorAttribute.offset =
-        static_cast<uint32_t>(offsetof(VulkanTriangleVertex, color));
+        static_cast<uint32_t>(offsetof(VulkanVertex, color));
 
     pipelineInfo.vertexInput.binding.push_back(binding);
     pipelineInfo.vertexInput.attribute.push_back(positionAttribute);
@@ -305,7 +351,7 @@ bool VulkanTriangleRenderer::CreateGraphicsPipeline()
 
     // Input assembly
     pipelineInfo.Topology =
-        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+        VK_PRIMITIVE_TOPOLOGY_LINE_STRIP;
 
     // Rasterization
     pipelineInfo.rasterizationState.CullMode =
@@ -519,7 +565,7 @@ bool VulkanTriangleRenderer::RecordCommandBuffer(uint32_t imageIndex)
         m_pipelineManager.Get("TrianglePipeline");
 
     VulkanBuffer* vertexBuffer =
-        m_bufferManager.get("TriangleVertexBuffer");
+        m_bufferManager.get("CircleVertexBuffer");
 
     if (!pipeline || !vertexBuffer)
     {
@@ -551,7 +597,7 @@ bool VulkanTriangleRenderer::RecordCommandBuffer(uint32_t imageIndex)
 
     vkCmdDraw(
         commandBuffer.getHandle(),
-        3,
+        73,
         1,
         0,
         0

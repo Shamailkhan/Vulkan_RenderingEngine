@@ -24,7 +24,7 @@
 #include <VulkanPipelineManager.h>
 #include <VulkanCommandPool.h>
 
-struct VulkanTriangleVertex
+struct VulkanVertex
 {
     glm::vec2 position;
     glm::vec3 color;
